@@ -1,20 +1,11 @@
-import { useState, useEffect } from 'react';
+// client/src/App.tsx
+import HomePage from './pages/HomePage';
 
 function App() {
-  const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    fetch('http://localhost:4000/api/health')
-      .then((res) => res.json())
-      .then((data) => setMessage(data.status))
-      .catch(() => setMessage('Erreur de connexion'));
-  }, []);
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <h1 className="text-4xl font-bold text-green-600">
-        Restaurant Platform {message && `- ${message}`}
-      </h1>
+    <div className="min-h-screen bg-gray-50">
+      {/* Ici on pourra ajouter une barre de navigation plus tard */}
+      <HomePage />
     </div>
   );
 }

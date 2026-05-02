@@ -1,0 +1,87 @@
+// Fichier : server/prisma/schema.prisma
+// Ce schéma définit la structure de notre base de données pour la plateforme de restaurant.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Modèle pour les catégories de plats (Entrées, Plats, Desserts...) ---
+model Category {
+  id    Int        @id @default(autoincrement())
+  name  String     @unique               // Nom de la catégorie (doit être unique)
+  items MenuItem[] // Relation vers les plats de cette catégorie
+}
+
+// --- Modèle pour un plat du menu ---
+model MenuItem {
+  id          Int           @id @default(autoincrement())
+  name        String
+  description String?       // Peut être null
+  price       Float
+  imageUrl    String?       // URL de l'image (on pourra uploader plus tard)
+  available   Boolean       @default(true) // Indique si le plat est disponible aujourd'hui
+  categoryId  Int
+  category    Category      @relation(fields: [categoryId], references: [id])
+  optionGroups OptionGroup[] // Groupes d'options liés à ce plat
+  orderItems  OrderItem[]
+}
+
+// --- Groupe d'options (ex: "Taille", "Suppléments") ---
+model OptionGroup {
+  id         Int      @id @default(autoincrement())
+  name       String   // Ex: "Cuisson de la viande"
+  type       String   // "single" (choix unique) ou "multiple" (cases à cocher)
+  required   Boolean  @default(false)
+  menuItemId Int
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  options    Option[] // Les options concrètes
+}
+
+// --- Une option concrète (ex: "Saignant", "Fromage") ---
+model Option {
+  id              Int                @id @default(autoincrement())
+  name            String
+  extraPrice      Float              @default(0.0)
+  optionGroupId   Int
+  optionGroup     OptionGroup        @relation(fields: [optionGroupId], references: [id])
+  orderItemOptions OrderItemOption[] // Relation inverse : les commandes qui utilisent cette option
+}
+
+// --- Commande passée par un client ---
+model Order {
+  id           Int         @id @default(autoincrement())
+  customerName String?     // Nom du client (optionnel)
+  tableNumber  Int?        // Numéro de table (optionnel)
+  status       String      @default("received") // received, preparing, ready, served
+  total        Float       // Montant total (sera calculé)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  items        OrderItem[] // Détail des items commandés
+}
+
+// --- Ligne de commande (un plat commandé avec quantité) ---
+model OrderItem {
+  id         Int              @id @default(autoincrement())
+  quantity   Int
+  itemPrice  Float            // Prix unitaire au moment de la commande
+  menuItemId Int
+  menuItem   MenuItem         @relation(fields: [menuItemId], references: [id])
+  orderId    Int
+  order      Order            @relation(fields: [orderId], references: [id])
+  options    OrderItemOption[] // Options choisies pour cet item
+  comment    String?          // Commentaire spécial (ex: "sans sel")
+}
+
+// --- Options spécifiques choisies pour un item de commande ---
+model OrderItemOption {
+  id          Int       @id @default(autoincrement())
+  optionId    Int
+  option      Option    @relation(fields: [optionId], references: [id])
+  orderItemId Int
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
+}
